@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>WebXR Voxel Builders</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v6.1.1/dist/aframe-extras.min.js"></script>
+    
+    <script>
+      // Custom component for the "Pixelated" Minecraft look
+      AFRAME.registerComponent('pixel-perfect', {
+        init: function () {
+          this.el.addEventListener('materialtextureloaded', evt => {
+            const texture = evt.detail.texture;
+            texture.magFilter = THREE.NearestFilter;
+            texture.minFilter = THREE.NearestFilter;
+            texture.needsUpdate = true;
+          });
+        }
+      });
+
+      // Simple Villager Logic: Toggle between "Mining" and "Building"
+      AFRAME.registerComponent('villager-ai', {
+        init: function () {
+          this.state = 'idle';
+          this.speed = 0.02;
+          this.homePos = this.el.object3D.position.clone();
+        },
+        tick: function (time, timeDelta) {
+          // Simple bobbing idle animation
+          this.el.object3D.position.y = this.homePos.y + Math.sin(time / 500) * 0.05;
+        }
+      });
+    </script>
+  </head>
+  <body>
+    <a-scene 
+      renderer="antialias: false; colorManagement: true; sortObjects: true;"
+      physics="debug: false;">
+      
+      <a-assets>
+        <canvas id="grassTex" width="16" height="16"></canvas>
+        <canvas id="woodTex" width="16" height="16"></canvas>
+      </a-assets>
+
+      <a-entity id="rig" movement-controls="controls: checkpoint, keyboard, touch; speed: 0.1">
+        <a-entity camera position="0 1.6 0" look-controls="pointerLockEnabled: true"></a-entity>
+        
+        <a-entity id="leftHand" hand-tracking-controls="hand: left;" hand-tracking-grab-system></a-entity>
+        
+        <a-entity id="rightHand" hand-tracking-controls="hand: right;" hand-tracking-grab-system>
+          <a-entity cursor="rayOrigin: mouse" raycaster="objects: .teleport-point; far: 10"></a-entity>
+        </a-entity>
+      </a-entity>
+
+      <a-sky color="#87CEEB"></a-sky>
+      <a-light type="directional" position="1 5 1" intensity="0.8" castShadow="true"></a-light>
+      <a-light type="ambient" intensity="0.5"></a-light>
+
+      <a-plane rotation="-90 0 0" width="100" height="100" color="#5a8d32" pixel-perfect></a-plane>
+
+      <a-entity position="0 0 -5">
+        <a-box position="0 0.5 0" width="4" height="1" depth="4" color="#7f7f7f" pixel-perfect></a-box>
+        <a-box position="-1.5 1.5 -1.5" width="1" height="1" depth="1" color="#8b4513" pixel-perfect></a-box>
+        <a-box position="1.5 1.5 -1.5" width="1" height="1" depth="1" color="#8b4513" pixel-perfect></a-box>
+        
+        <a-entity villager-ai position="-2 0 1">
+          <a-box id="body" color="#4a3b2c" width="0.6" height="1" depth="0.4"></a-box>
+          <a-box id="head" color="#d2b48c" width="0.4" height="0.4" depth="0.4" position="0 0.7 0"></a-box>
+          <a-box id="nose" color="#c68e65" width="0.1" height="0.2" depth="0.1" position="0 0.7 0.25"></a-box>
+          <a-box position="0.5 0.2 0.3" width="0.3" height="0.3" depth="0.3" color="#deb887"
+                 animation="property: position; dir: alternate; dur: 1000; easing: easeInOutSine; loop: true; to: 0.5 0.4 0.3">
+          </a-box>
+        </a-entity>
+      </a-entity>
+
+      <a-entity position="2 0.5 -3">
+        <a-box class="grabbable" grabbable color="#f4a460" width="0.5" height="0.5" depth="0.5" pixel-perfect></a-box>
+        <a-box class="grabbable" grabbable color="#cd853f" width="0.5" height="0.5" depth="0.5" position="0.6 0 0" pixel-perfect></a-box>
+      </a-entity>
+
+      <a-entity position="-5 0 -8">
+        <a-box color="#4b3621" width="0.5" height="3" depth="0.5" position="0 1.5 0"></a-box>
+        <a-box color="#2d5a27" width="2" height="2" depth="2" position="0 3.5 0"></a-box>
+      </a-entity>
+
+      <a-entity position="0 2 -2" text="value: VILLAGER BUILDERS\nUse hands to grab blocks\nPoint to move; align: center; width: 4"></a-entity>
+
+    </a-scene>
+
+    <script>
+      // Simple logic to generate textures dynamically if images aren't hosted
+      function generateTexture(id, color1, color2) {
+        const ctx = document.getElementById(id).getContext('2d');
+        ctx.fillStyle = color1;
+        ctx.fillRect(0,0,16,16);
+        ctx.fillStyle = color2;
+        for(let i=0; i<20; i++) {
+          ctx.fillRect(Math.random()*16, Math.random()*16, 2, 2);
+        }
+      }
+      generateTexture('grassTex', '#5a8d32', '#4e7a2b');
+      generateTexture('woodTex', '#8b4513', '#6f370f');
+    </script>
+  </body>
+</html>
